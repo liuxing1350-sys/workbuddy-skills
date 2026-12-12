@@ -14,7 +14,7 @@ VAE = "qwen_image_2.1_vae_bf16.safetensors"
 LORAS = [("Qwen-image-2.1\\xiyun Qwen-image-2.1.safetensors", 0.9),
          ("Qwen-image-2.1\\qwen-image-2.1-restore.safetensors", 0.6)]
 STEPS, CFG, SAMPLER, SCHED = 25, 1.0, "euler", "simple"
-W, H = 1920, 1080  # 16:9
+W, H = 2304, 1296  # 16:9（细节实测：2304 明显比 1920 锐利）
 SEED_BASE = 20261230
 
 IDENTITY = ("席云，一位35岁左右的中国女性，鹅蛋形脸，额头饱满，眉形清晰略带弧度，"
@@ -31,7 +31,7 @@ BIG = (
     "Left column 1: full-body FRONT view facing the camera. "
     "Left column 2: strict 90-degree RIGHT SIDE full-body view, only the side profile visible. "
     "Left column 3: full BACK full-body view, facing completely away from the camera. "
-    "The three full-body figures have the same height, centered in their columns with generous white space, "
+    "The three full-body figures have the same height, filling most of their column height, minimal white padding around them, "
     "head to toe fully visible, feet not cropped, standing naturally. "
     "Right column: a head-and-shoulders to upper-chest PORTRAIT of the same woman, "
     "shoulders spanning most of the column width, cropped near the bottom of the frame, "
@@ -45,7 +45,7 @@ BIG = (
     "SAME age, SAME body proportions, and EXACTLY the same outfit with identical fabric, "
     "embroidery, beadwork and colors. "
     "Commercial fashion lookbook photography, photorealistic, soft even studio lighting, "
-    "sharp fabric texture, 8k."
+    "sharp fabric texture, 8k. Sharp focus on ALL THREE full-body figures: crisp embroidery stitches, sharp fabric weave, clearly defined placket buttons, individual hair strands and clean shoe edges, high micro-detail, high contrast edges against the white background, NO soft focus, NO blur, NO washed-out pale tones."
 )
 
 TAIL = ("同一位人物，同一套服装，四个形象的脸、发型、身材、服装颜色与刺绣细节完全一致，"
