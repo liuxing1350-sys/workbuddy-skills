@@ -22,14 +22,14 @@
 一张纯白底人物多角度图，要求有人物头部的正面特写、全身正面、全身侧面和全身背面。
 ```
 
-版式比例句（必加，英文；按参考图拆解 65% / 35% 比例，含全身细节强化）：
+版式比例句（必加，英文；65% / 35% 比例 + T3 特写铺满定稿，含全身细节强化）：
 ```
-16:9 landscape, ONE single image. Split the image into FOUR columns: THREE equal-width full-body columns on the LEFT occupying about 65 percent of the total width (about 21.7 percent each), and ONE wider portrait column on the RIGHT occupying about 35 percent of the total width. Left column 1: full-body FRONT view facing the camera. Left column 2: strict 90-degree RIGHT SIDE full-body view, only the side profile visible. Left column 3: full BACK full-body view, facing completely away from the camera. The three full-body figures have the same height, filling most of their column height, minimal white padding around them, head to toe fully visible, feet not cropped, standing naturally. Right column: a head-and-shoulders to upper-chest PORTRAIT of the same woman, shoulders spanning most of the column width, cropped near the bottom of the frame, showing the collar, placket buttons and upper-garment embroidery; the face is moderately sized, about half of the column width, NOT enlarged to fill the column, facial features clear and natural. Exactly FOUR figures in total, one per column, NO fifth figure, NO extra persons, NO duplicate figures. No column may overlap, cover or squeeze another. Pure white seamless background, NO borders, NO dividing lines, NO grid, NO frames, NO text, NO labels. All four depictions show the SAME woman with the SAME face, SAME hairstyle, SAME skin tone, SAME age, SAME body proportions, and EXACTLY the same outfit with identical fabric, embroidery, beadwork and colors. Commercial fashion lookbook photography, photorealistic, soft even studio lighting, sharp fabric texture, 8k. Sharp focus on ALL THREE full-body figures: crisp embroidery stitches, sharp fabric weave, clearly defined placket buttons, individual hair strands and clean shoe edges, high micro-detail, high contrast edges against the white background, NO soft focus, NO blur, NO washed-out pale tones.
+16:9 landscape, ONE single image. Split the image into FOUR columns: THREE equal-width full-body columns on the LEFT occupying about 65 percent of the total width (about 21.7 percent each), and ONE wider portrait column on the RIGHT occupying about 35 percent of the total width. Left column 1: full-body FRONT view facing the camera. Left column 2: strict 90-degree RIGHT SIDE full-body view, only the side profile visible. Left column 3: full BACK full-body view, facing completely away from the camera. The three full-body figures have the same height, filling most of their column height, minimal white padding around them, head to toe fully visible, feet not cropped, standing naturally. Right column: a LARGE front FACIAL PORTRAIT of the same woman FILLING the entire column edge to edge, with NO white space around it inside the column. Show ONLY the head, the neck and the area ABOVE the shoulders, cropped exactly at the shoulder line. The FACE is the main subject, large and sharp, occupying most of the column, facial features perfectly clear and natural, realistic skin texture. ABSOLUTELY NO garment, NO collar, NO placket buttons, NO embroidery, NO jacket, NO outfit visible anywhere in this column: only head, neck and bare shoulder line. This portrait stays strictly INSIDE its own column: it must NOT extend beyond the column, must NOT overlap, cover or squeeze the three full-body columns on the left. Exactly FOUR figures in total, one per column, NO fifth figure, NO extra persons, NO duplicate figures. No column may overlap, cover or squeeze another. Pure white seamless background, NO borders, NO dividing lines, NO grid, NO frames, NO text, NO labels. The THREE full-body depictions show the SAME woman with the SAME face, SAME hairstyle, SAME skin tone, SAME age, SAME body proportions, and EXACTLY the same outfit with identical fabric, embroidery, beadwork and colors. Commercial fashion lookbook photography, photorealistic, soft even studio lighting, sharp fabric texture, 8k. Sharp focus on ALL THREE full-body figures: crisp embroidery stitches, sharp fabric weave, clearly defined placket buttons, individual hair strands and clean shoe edges, high micro-detail, high contrast edges against the white background, NO soft focus, NO blur, NO washed-out pale tones.
 ```
 
 身份 + 服装 + 一致性收尾：
 ```
-席云，一位35岁左右的中国女性，鹅蛋形脸，额头饱满，眉形清晰略带弧度，眼睛较大且保持原始眼型与眼距，鼻梁自然挺直，鼻头鼻翼比例自然，唇形自然饱满，白皙自然的肤色，面部轮廓柔和，成熟优雅知性，黑色中长发，身材匀称自然，身高165cm，体重约100斤，穿着{服装描述}。
+席云，一位35岁左右的中国女性，…（身份句固定）…，穿着{服装描述}，脚穿{该套搭配}高定尖头细高跟鞋（约8cm细跟），鞋型修长优雅、衬出挺拔气质，与整套服装配色呼应，三个全身角度中鞋尖与鞋跟完整可见。
 同一位人物，同一套服装，四个形象的脸、发型、身材、服装颜色与刺绣细节完全一致，纯白无缝背景，柔和均匀影棚光，真实商业服装摄影质感，高清细节，从头到脚完整不裁切，一次成像，不拼接不贴图
 ```
 
@@ -56,16 +56,21 @@
 | Q5 按参考图拆解比例（定稿） | 左侧三格各 21.7%（合计 65%）三全身等高脚完整，右侧 35% 头肩至胸像、脸约占格宽一半；恰好 4 人，纯白底，版式舒服 |
 | Q6a 1920×1080 + 细节提示词 | 略有改善，全身仍偏淡 |
 | Q6b **2304×1296 + 细节提示词（定稿）** | 刺绣、盘扣、发丝、鞋边缘明显锐利，花卉纹样有层次，全身清晰度显著提升；4 个人物与 65/35 比例不变 |
+| T1/T2 试图改「特写铺满、只留头肩」 | **替换没生效**：字符串带引号匹配不上；相同 prompt + seed 被 ComfyUI 缓存，3 秒返回旧图 |
+| T3 **特写铺满 + 只到肩部以上 + 脸放大为主角（最终定稿）** | 右侧 35% 格内脸部明显放大铺满、格内无留白，只留头颈肩；左三格全身不变，恰好 4 人，不越界不挤占。同步把服装一致约束收窄为「The THREE full-body depictions」，避免把服装带进特写格 |
+| 20 套全部追加高定高跟鞋 | 按各套色系配缎面/丝绒/麂皮/漆皮/小牛皮，约 8cm 细跟，显气质 |
 
 ## API 工作流节点
 
 `UNETLoader` → `CLIPLoader` / `VAELoader`；两个 `LoraLoaderModelOnly` 串联到 `KSampler.model`；
-`CLIPTextEncode` 出 positive/negative；`EmptyLatentImage`(1920×1080) → `KSampler` → `VAEDecode` → `SaveImage`（`filename_prefix=asset_sheet/...`）。
+`CLIPTextEncode` 出 positive/negative；`EmptyLatentImage`(2304×1296) → `KSampler` → `VAEDecode` → `SaveImage`（`filename_prefix=asset_sheet/...`）。
 完整 json 见 `assets/workflow_template.json`。
 
 提交流程：`/queue` 查空闲 → `POST /prompt`（带 `client_id`）→ 轮询 `/history/{prompt_id}` → `/view?filename=&subfolder=&type=` 取图存盘。同一 GPU 上任务必须串行；脚本对已存在文件 SKIP，断电/中断可直接续跑。
 
 ## 踩坑
+
+- **改提示词后必须断言替换生效**：`assert "关键新句" in core`。ComfyUI 对相同 prompt + seed 会走缓存，替换没生效时会在几秒内返回上一张旧图，看起来像「改了没效果」。T1/T2 就是这样白试两轮。
 
 - **全身不够清晰的根因**：一张图里 4 个实例分摊细节预算，三个全身人物各自只有约 1/5 画幅宽，1920×1080 下承载不了刺绣/盘扣/发丝等微纹理；`int8` 量化底模与 cfg 1.0 蒸馏进一步压低上限。实测把画幅提到 2304×1296 + 减少留白 + 细节强化句后明显改善，其中**分辨率是主因**。
 - **cfg 1.0 时负面提示词实际不生效**（无分类器引导），布局靠正向描述硬控，不要把「不多余人、不挤占」只写进负面词，必须写进正向版式句。cfg 3.0 实测对版式帮助有限（Q4 对照）。
@@ -74,4 +79,4 @@
 - **Moss / Krea2 / Ideogram 能直出多角度图，但不能挂席云 LoRA**：席云 LoRA 是 `qwen_image_2` 架构（`diffusion_model.transformer_blocks` 前缀），换独立底模即失去身份。`lora_unet_` 2511 系权重不兼容。
 - 不要走「四张分别生成 + 拼图」：80 次生成 + 拼图脚本，费事且跨张一致性靠角度 LoRA 硬控；单图一次成像天然一致。
 - 提交前查 `/queue` 避免占用算力；Bash PATH 损坏时命令前加 `export PATH="/usr/bin:/bin:/c/Windows/System32:/c/Windows:$PATH";`。
-- 服装描述直接替换「穿着…」一段，其余提示词全部固定；seed 固定 `20261230 + 套号`，保证可复现。
+- 服装描述 + 高跟鞋搭配直接替换「穿着…」一段，其余提示词全部固定；seed 固定 `20261230 + 套号`，保证可复现。
