@@ -1,0 +1,195 @@
+# -*- coding: utf-8 -*-
+"""人物资产表生成器：一次生成一张 16:9 纯白底成图
+（头部大特写 + 全身正面/侧面/背面），不拼图、不多角度分生。
+仅依赖 Python 标准库。ComfyUI API 默认 http://127.0.0.1:8200。
+"""
+import os, sys, json, time, argparse, urllib.request, urllib.parse, urllib.error
+
+API = "http://127.0.0.1:8200"
+CLIENT_ID = "character-asset-sheet"
+
+UNET = "qwen_image_2.1_int8_convrot.safetensors"
+CLIP = "qwen3vl_8b_int8_convrot.safetensors"
+VAE = "qwen_image_2.1_vae_bf16.safetensors"
+LORAS = [("Qwen-image-2.1\\xiyun Qwen-image-2.1.safetensors", 0.9),
+         ("Qwen-image-2.1\\qwen-image-2.1-restore.safetensors", 0.6)]
+STEPS, CFG, SAMPLER, SCHED = 25, 1.0, "euler", "simple"
+W, H = 1920, 1080  # 16:9
+SEED_BASE = 20261230
+
+IDENTITY = ("席云，一位35岁左右的中国女性，鹅蛋形脸，额头饱满，眉形清晰略带弧度，"
+            "眼睛较大且保持原始眼型与眼距，鼻梁自然挺直，鼻头鼻翼比例自然，"
+            "唇形自然饱满，白皙自然的肤色，面部轮廓柔和，成熟优雅知性，"
+            "黑色中长发，身材匀称自然，身高165cm，体重约100斤")
+
+BASE = "一张纯白底人物多角度图，要求有人物头部的正面特写、全身正面、全身侧面和全身背面。"
+BIG = ("人物头部的正面特写要非常大，占据画面右侧约一半，只拍头部与肩部，"
+       "脸部在特写中占比很大、五官清晰，是整张图里最大的一幅，特写明显大于三个全身人物。")
+TAIL = ("同一位人物，同一套服装，四个形象的脸、发型、身材、服装颜色与刺绣细节完全一致，"
+        "纯白无缝背景，柔和均匀影棚光，真实商业服装摄影质感，高清细节，从头到脚完整不裁切，一次成像，不拼接不贴图")
+NEG = ("不同人物，换脸，五官变化，脸型变化，年轻化，网红脸，过度美颜，过度磨皮，塑料皮肤，"
+       "服装不一致，颜色变化，刺绣变化，发型不一致，多余人物，多余手臂，多余手指，手指畸形，"
+       "文字，标签，水印，logo，边框，分隔线，格子线，拼图痕迹，人物重叠，头顶裁切，脚部裁切，模糊，低清晰度")
+
+
+def prompt(outfit_desc):
+    return BASE + BIG + " " + IDENTITY + "，穿着" + outfit_desc + "。" + TAIL
+
+
+def build(outfit_desc, seed, prefix, width=W, height=H):
+    core = prompt(outfit_desc)
+    wf = {
+        "UNETLoader": {"class_type": "UNETLoader",
+                       "inputs": {"unet_name": UNET, "weight_dtype": "default"}},
+        "CLIPLoader": {"class_type": "CLIPLoader",
+                       "inputs": {"clip_name": CLIP, "type": "qwen_image", "device": "default"}},
+        "VAELoader": {"class_type": "VAELoader", "inputs": {"vae_name": VAE}},
+    }
+    ref = ["UNETLoader", 0]
+    for i, (name, st) in enumerate(LORAS):
+        nid = "Lora%d" % i
+        wf[nid] = {"class_type": "LoraLoaderModelOnly",
+                   "inputs": {"model": ref, "lora_name": name, "strength_model": st}}
+        ref = [nid, 0]
+    wf["pos"] = {"class_type": "CLIPTextEncode", "inputs": {"text": core, "clip": ["CLIPLoader", 0]}}
+    wf["neg"] = {"class_type": "CLIPTextEncode", "inputs": {"text": NEG, "clip": ["CLIPLoader", 0]}}
+    wf["Latent"] = {"class_type": "EmptyLatentImage",
+                    "inputs": {"width": width, "height": height, "batch_size": 1}}
+    wf["KSampler"] = {"class_type": "KSampler",
+                      "inputs": {"model": ref, "seed": seed, "steps": STEPS, "cfg": CFG,
+                                 "sampler_name": SAMPLER, "scheduler": SCHED, "denoise": 1.0,
+                                 "positive": ["pos", 0], "negative": ["neg", 0],
+                                 "latent_image": ["Latent", 0]}}
+    wf["VAEDecode"] = {"class_type": "VAEDecode",
+                      "inputs": {"samples": ["KSampler", 0], "vae": ["VAELoader", 0]}}
+    wf["SaveImage"] = {"class_type": "SaveImage",
+                      "inputs": {"images": ["VAEDecode", 0], "filename_prefix": "asset_sheet/" + prefix}}
+    return wf, core
+
+
+def http_json(path, data=None, timeout=90):
+    req = urllib.request.Request(API + path)
+    if data is not None:
+        req = urllib.request.Request(API + path, data=json.dumps(data).encode("utf-8"),
+                                     headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def wait_queue(max_wait=900):
+    t0 = time.time()
+    while time.time() - t0 < max_wait:
+        q = http_json("/queue", timeout=20)
+        if not q["queue_running"] and not q["queue_pending"]:
+            return True
+        time.sleep(4)
+    return False
+
+
+def wait_done(pid, timeout=900):
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        try:
+            h = http_json("/history/" + pid, timeout=30)
+            if pid in h:
+                return h[pid]
+        except Exception:
+            pass
+        time.sleep(3)
+    return None
+
+
+def save_output(hist, dest):
+    for v in (hist.get("outputs") or {}).values():
+        for im in v.get("images", []):
+            q = urllib.parse.urlencode({"filename": im.get("filename"),
+                                        "subfolder": im.get("subfolder", ""),
+                                        "type": im.get("type", "output")})
+            with urllib.request.urlopen(API + "/view?" + q, timeout=120) as r:
+                open(dest, "wb").write(r.read())
+            return True
+    return False
+
+
+def run_one(dest, outfit_desc, seed, width=W, height=H, record=None):
+    if os.path.exists(dest):
+        print("SKIP", dest, flush=True)
+        return True
+    wf, core = build(outfit_desc, seed, os.path.splitext(os.path.basename(dest))[0], width, height)
+    if not wait_queue():
+        print("QUEUE BUSY ABORT", dest, flush=True)
+        return False
+    try:
+        r = http_json("/prompt", {"prompt": wf, "client_id": CLIENT_ID}, timeout=90)
+        pid = r["prompt_id"]
+        if r.get("node_errors"):
+            print("  node_errors", json.dumps(r["node_errors"], ensure_ascii=False)[:600], flush=True)
+    except urllib.error.HTTPError as e:
+        print("SUBMIT FAIL", dest, e.read().decode("utf-8", "replace")[:800], flush=True)
+        return False
+    t0 = time.time()
+    hist = wait_done(pid)
+    ok = bool(hist and save_output(hist, dest))
+    print("%-46s %s  %.0fs" % (os.path.basename(dest), "ok" if ok else "FAIL", time.time() - t0), flush=True)
+    if record:
+        os.makedirs(os.path.dirname(record), exist_ok=True)
+        with open(record, "a", encoding="utf-8") as f:
+            f.write(json.dumps(dict(file=os.path.basename(dest), status="ok" if ok else "fail",
+                                    pid=pid, seed=seed, width=width, height=height,
+                                    prompt=core, negative=NEG, steps=STEPS, cfg=CFG,
+                                    loras=[dict(name=n, strength=s) for n, s in LORAS],
+                                    route="单图角色资产表·一次成像·无拼图"), ensure_ascii=False) + "\n")
+    return ok
+
+
+def write_workflow(path, outfit_desc, seed):
+    wf, core = build(outfit_desc, seed, "o01")
+    obj = dict(_说明="16:9 人物资产表：一次生成一张成图，三全身+右侧巨大头部特写；换服装只改「穿着…」一段；不拼图",
+               _提示词基础句=BASE, _特写放大句=BIG, _一致性收尾=TAIL,
+               _提示词模板=core, _负面=NEG,
+               _底模=UNET, _CLIP=CLIP, _VAE=VAE,
+               _采样=dict(steps=STEPS, cfg=CFG, sampler=SAMPLER, scheduler=SCHED,
+                          width=W, height=H, seed=seed),
+               _API工作流=wf)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=1)
+    print("saved", path)
+
+
+def main():
+    global API
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--outfit", help="单套服装描述")
+    ap.add_argument("--out", help="单张输出 png 路径")
+    ap.add_argument("--batch", help="批量 txt：每行 编号|名称|服装描述")
+    ap.add_argument("--dir", help="批量输出目录")
+    ap.add_argument("--seed", type=int, default=0, help="单张 seed；批量为 20261230+编号")
+    ap.add_argument("--width", type=int, default=W)
+    ap.add_argument("--height", type=int, default=H)
+    ap.add_argument("--api", default=API)
+    ap.add_argument("--record", default="", help="参数记录 jsonl 路径")
+    ap.add_argument("--write-workflow", default="")
+    a = ap.parse_args()
+    API = a.api.rstrip("/")
+    if a.write_workflow:
+        write_workflow(a.write_workflow, a.outfit or "米白色新中式套装", a.seed or SEED_BASE + 1)
+        return
+    if a.batch:
+        assert a.dir, "批量需 --dir"
+        os.makedirs(a.dir, exist_ok=True)
+        with open(a.batch, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                oid, name, desc = [x.strip() for x in line.split("|", 2)]
+                dest = os.path.join(a.dir, "XY_%s_%s.png" % (oid, name))
+                run_one(dest, desc, SEED_BASE + int(oid), a.width, a.height, a.record or None)
+        return
+    assert a.outfit and a.out, "单张需 --outfit 与 --out"
+    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+    run_one(a.out, a.outfit, a.seed or SEED_BASE + 1, a.width, a.height, a.record or None)
+
+
+if __name__ == "__main__":
+    main()

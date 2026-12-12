@@ -1,0 +1,145 @@
+{
+ "_说明": "单图角色资产表：一次生成一张成图，三全身（正面/侧面/背面）+ 右侧巨大头部特写；换服装只改「穿着…」一段，其余全部固定；一次成像，不拼图",
+ "_选型": "新版 r32 xiyun @0.9 + restore @0.6（不加 mva，mva 是单角度变换 LoRA，会与多视图冲突）",
+ "_提示词基础句": "一张纯白底人物多角度图，要求有人物头部的正面特写、全身正面、全身侧面和全身背面。",
+ "_特写放大句": "人物头部的正面特写要非常大，占据画面右侧约一半，只拍头部与肩部，脸部在特写中占比很大、五官清晰，是整张图里最大的一幅，特写明显大于三个全身人物。",
+ "_一致性收尾": "同一位人物，同一套服装，四个形象的脸、发型、身材、服装颜色与刺绣细节完全一致，纯白无缝背景，柔和均匀影棚光，真实商业服装摄影质感，高清细节，从头到脚完整不裁切，一次成像，不拼接不贴图",
+ "_底模": "qwen_image_2.1_int8_convrot.safetensors",
+ "_CLIP": "qwen3vl_8b_int8_convrot.safetensors",
+ "_VAE": "qwen_image_2.1_vae_bf16.safetensors",
+ "_采样": {
+  "steps": 25,
+  "cfg": 1.0,
+  "sampler": "euler",
+  "scheduler": "simple",
+  "width": 1920,
+  "height": 1080,
+  "seed": 20261230
+ },
+ "_提示词模板": "一张纯白底人物多角度图，要求有人物头部的正面特写、全身正面、全身侧面和全身背面。人物头部的正面特写要非常大，占据画面右侧约一半，只拍头部与肩部，脸部在特写中占比很大、五官清晰，是整张图里最大的一幅，特写明显大于三个全身人物。 席云，一位35岁左右的中国女性，鹅蛋形脸，额头饱满，眉形清晰略带弧度，眼睛较大且保持原始眼型与眼距，鼻梁自然挺直，鼻头鼻翼比例自然，唇形自然饱满，白皙自然的肤色，面部轮廓柔和，成熟优雅知性，黑色中长发，身材匀称自然，身高165cm，体重约100斤，穿着奶油米白色新中式马甲，精致刺绣与钉珠装饰，内搭浅米白衬衫，同色直筒裤，温婉高级。同一位人物，同一套服装，四个形象的脸、发型、身材、服装颜色与刺绣细节完全一致，纯白无缝背景，柔和均匀影棚光，真实商业服装摄影质感，高清细节，从头到脚完整不裁切，一次成像，不拼接不贴图",
+ "_负面": "不同人物，换脸，五官变化，脸型变化，年轻化，网红脸，过度美颜，过度磨皮，塑料皮肤，服装不一致，颜色变化，刺绣变化，发型不一致，多余人物，多余手臂，多余手指，手指畸形，文字，标签，水印，logo，边框，分隔线，格子线，拼图痕迹，人物重叠，头顶裁切，脚部裁切，模糊，低清晰度",
+ "_换装方法": "把 _提示词模板 中「穿着奶油米白色新中式马甲，精致刺绣与钉珠装饰，内搭浅米白衬衫，同色直筒裤，温婉高级」替换为其他套服装描述即可",
+ "_API工作流": {
+  "UNETLoader": {
+   "class_type": "UNETLoader",
+   "inputs": {
+    "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+    "weight_dtype": "default"
+   }
+  },
+  "CLIPLoader": {
+   "class_type": "CLIPLoader",
+   "inputs": {
+    "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+    "type": "qwen_image",
+    "device": "default"
+   }
+  },
+  "VAELoader": {
+   "class_type": "VAELoader",
+   "inputs": {
+    "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+   }
+  },
+  "Lora0": {
+   "class_type": "LoraLoaderModelOnly",
+   "inputs": {
+    "model": [
+     "UNETLoader",
+     0
+    ],
+    "lora_name": "Qwen-image-2.1\\xiyun Qwen-image-2.1.safetensors",
+    "strength_model": 0.9
+   }
+  },
+  "Lora1": {
+   "class_type": "LoraLoaderModelOnly",
+   "inputs": {
+    "model": [
+     "Lora0",
+     0
+    ],
+    "lora_name": "Qwen-image-2.1\\qwen-image-2.1-restore.safetensors",
+    "strength_model": 0.6
+   }
+  },
+  "pos": {
+   "class_type": "CLIPTextEncode",
+   "inputs": {
+    "text": "一张纯白底人物多角度图，要求有人物头部的正面特写、全身正面、全身侧面和全身背面。人物头部的正面特写要非常大，占据画面右侧约一半，只拍头部与肩部，脸部在特写中占比很大、五官清晰，是整张图里最大的一幅，特写明显大于三个全身人物。 席云，一位35岁左右的中国女性，鹅蛋形脸，额头饱满，眉形清晰略带弧度，眼睛较大且保持原始眼型与眼距，鼻梁自然挺直，鼻头鼻翼比例自然，唇形自然饱满，白皙自然的肤色，面部轮廓柔和，成熟优雅知性，黑色中长发，身材匀称自然，身高165cm，体重约100斤，穿着奶油米白色新中式马甲，精致刺绣与钉珠装饰，内搭浅米白衬衫，同色直筒裤，温婉高级。同一位人物，同一套服装，四个形象的脸、发型、身材、服装颜色与刺绣细节完全一致，纯白无缝背景，柔和均匀影棚光，真实商业服装摄影质感，高清细节，从头到脚完整不裁切，一次成像，不拼接不贴图",
+    "clip": [
+     "CLIPLoader",
+     0
+    ]
+   }
+  },
+  "neg": {
+   "class_type": "CLIPTextEncode",
+   "inputs": {
+    "text": "不同人物，换脸，五官变化，脸型变化，年轻化，网红脸，过度美颜，过度磨皮，塑料皮肤，服装不一致，颜色变化，刺绣变化，发型不一致，多余人物，多余手臂，多余手指，手指畸形，文字，标签，水印，logo，边框，分隔线，格子线，拼图痕迹，人物重叠，头顶裁切，脚部裁切，模糊，低清晰度",
+    "clip": [
+     "CLIPLoader",
+     0
+    ]
+   }
+  },
+  "Latent": {
+   "class_type": "EmptyLatentImage",
+   "inputs": {
+    "width": 1920,
+    "height": 1080,
+    "batch_size": 1
+   }
+  },
+  "KSampler": {
+   "class_type": "KSampler",
+   "inputs": {
+    "model": [
+     "Lora1",
+     0
+    ],
+    "seed": 20261231,
+    "steps": 25,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "denoise": 1.0,
+    "positive": [
+     "pos",
+     0
+    ],
+    "negative": [
+     "neg",
+     0
+    ],
+    "latent_image": [
+     "Latent",
+     0
+    ]
+   }
+  },
+  "VAEDecode": {
+   "class_type": "VAEDecode",
+   "inputs": {
+    "samples": [
+     "KSampler",
+     0
+    ],
+    "vae": [
+     "VAELoader",
+     0
+    ]
+   }
+  },
+  "SaveImage": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "VAEDecode",
+     0
+    ],
+    "filename_prefix": "xiyun_v2/short_sheet_o01"
+   }
+  }
+ }
+}
