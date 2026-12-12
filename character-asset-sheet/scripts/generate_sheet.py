@@ -65,10 +65,20 @@ NEG = ("不同人物，换脸，五官变化，脸型变化，年轻化，网红
 
 
 def layout(generic=False):
-    """版式句。通用角色模式只把性别措辞中性化，其余构图约束逐字不变。"""
+    """版式句。通用角色模式把性别措辞中性化，并加强「恰好 3 个全身」约束。
+
+    无 LoRA 时模型对 `Exactly FOUR figures` 执行偏弱，实测会把背面画成两格（N1 用例：
+    4 个全身 + 1 个特写）。故通用版额外点名 THREE full-body / ONE portrait / NO duplicate back view。
+    """
     if not generic:
         return BIG
-    return BIG.replace("the same woman", "the same person").replace("the SAME woman", "the SAME person")
+    s = BIG.replace("the same woman", "the same person").replace("the SAME woman", "the SAME person")
+    return s.replace(
+        "Exactly FOUR figures in total, one per column, NO fifth figure, NO extra persons, NO duplicate figures. ",
+        "Exactly FOUR figures in total: exactly THREE full-body figures (one in each of the left three columns) "
+        "and exactly ONE portrait in the right column. There must be NO fourth full-body figure, "
+        "NO duplicate back view, NO duplicate front view, NO duplicate side view, "
+        "NO fifth figure, NO extra persons, NO duplicate figures. ")
 
 
 def prompt(outfit_desc, identity=IDENTITY, generic=False):

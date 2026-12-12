@@ -68,7 +68,7 @@ python scripts/generate_sheet.py --no-lora \
 ```
 - `--identity` 与 `--no-lora` 任一出现即自动启用中性版式措辞（`--generic` 可显式指定）。
 - `--identity` 换成任何角色描述，`--outfit` 换成该角色服装；版式句、负面词、采样、seed 规则全不变。
-- 无 LoRA 时**版式约束比 LoRA 模式稍弱**，实测可能多出第 5 个全身（N1 用例）；换 seed 或加强「NO fourth full-body figure」即可，identity 与服装一致性本身没问题。
+- 无 LoRA 时**版式约束比 LoRA 模式稍弱**，实测曾把背面画成两格（N1 用例：4 个全身 + 1 个特写）。已在通用版式句里写死「exactly THREE full-body figures / exactly ONE portrait / NO fourth full-body figure / NO duplicate back view」；若仍出现，换 seed 即可。identity 与服装一致性本身不受影响。
 - 可直接用 `--write-workflow` 导出无 LoRA 版工作流，或复制 `assets/workflow_template_no_lora.json`。
 
 ## 工作流
