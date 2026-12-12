@@ -61,21 +61,27 @@ NEG = ("不同人物，换脸，五官变化，脸型变化，年轻化，网红
        "文字，标签，水印，logo，边框，分隔线，格子线，拼图痕迹，人物重叠，头顶裁切，脚部裁切，模糊，低清晰度")
 
 
-def layout(generic=False):
-    """版式句。通用角色模式把性别措辞中性化，并加强「恰好 3 个全身」约束。
+STRICT_COUNT_OLD = (
+    "Exactly FOUR figures in total, one per column, NO fifth figure, NO extra persons, NO duplicate figures. ")
+STRICT_COUNT_NEW = (
+    "Exactly FOUR figures in total: exactly THREE full-body figures (one in each of the left three columns) "
+    "and exactly ONE portrait in the right column. There must be NO fourth full-body figure, "
+    "NO duplicate back view, NO duplicate front view, NO duplicate side view, "
+    "NO fifth figure, NO extra persons, NO duplicate figures. ")
 
-    无 LoRA 时模型对 `Exactly FOUR figures` 执行偏弱，实测会把背面画成两格（N1 用例：
-    4 个全身 + 1 个特写）。故通用版额外点名 THREE full-body / ONE portrait / NO duplicate back view。
+
+def layout(generic=False):
+    """版式句。两种模式都强制「恰好 3 全身 + 1 特写」。
+
+    实测 Q6b 头肩胸像版在 LoRA 模式下也会偶发多画一个重复侧面（04/20 用例：
+    4 个全身 + 1 个特写），无 LoRA 模式则把背面画成两格（N1 用例）。
+    故把数量约束写死为 exactly THREE full-body / exactly ONE portrait /
+    NO duplicate side/back/front view，两种模式共用。
     """
-    if not generic:
-        return BIG
-    s = BIG.replace("the same woman", "the same person").replace("the SAME woman", "the SAME person")
-    return s.replace(
-        "Exactly FOUR figures in total, one per column, NO fifth figure, NO extra persons, NO duplicate figures. ",
-        "Exactly FOUR figures in total: exactly THREE full-body figures (one in each of the left three columns) "
-        "and exactly ONE portrait in the right column. There must be NO fourth full-body figure, "
-        "NO duplicate back view, NO duplicate front view, NO duplicate side view, "
-        "NO fifth figure, NO extra persons, NO duplicate figures. ")
+    s = BIG
+    if generic:
+        s = s.replace("the same woman", "the same person").replace("the SAME woman", "the SAME person")
+    return s.replace(STRICT_COUNT_OLD, STRICT_COUNT_NEW)
 
 
 def prompt(outfit_desc, identity=IDENTITY, generic=False):

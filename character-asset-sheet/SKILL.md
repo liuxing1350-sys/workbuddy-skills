@@ -17,7 +17,7 @@ agent_created: true
 | LoRA 模式（默认） | 不加参数 | `xiyun Qwen-image-2.1.safetensors` @0.9 + restore @0.6 | 席云家简奢老板娘，需跨套严格同一张脸 |
 | 通用角色模式 | `--no-lora` 或 `--identity "..."` | 完全由 `--identity` 身份描述决定；不生成任何 LoraLoaderModelOnly 节点，`KSampler.model` 直连 `UNETLoader` | 任意其他角色：男性、不同年龄、不同风格、不同品牌 |
 
-通用模式会把版式句里的 `the same woman` / `the SAME woman` 替换为 `the same person` / `the SAME person`，**其余构图约束逐字不变**。
+通用模式会把版式句里的 `the same woman` / `the SAME woman` 替换为 `the same person` / `the SAME person`；**两种模式都强制「exactly THREE full-body + exactly ONE portrait + NO duplicate side/back/front view」**，这是防止多画一个人的关键约束，不能删。
 
 ## 何时使用
 
