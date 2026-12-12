@@ -1,6 +1,12 @@
 # -*- coding: utf-8 -*-
 """人物资产表生成器：一次生成一张 16:9 纯白底成图
 （头部大特写 + 全身正面/侧面/背面），不拼图、不多角度分生。
+
+两种模式：
+1. LoRA 模式（默认）：挂席云 Qwen-image-2.1 身份 LoRA，锁死老板娘的脸。
+2. 通用角色模式（--no-lora / --identity）：不挂任何 LoRA，身份完全由提示词描述决定，
+   可生成任意角色（男性、不同年龄、不同风格），版式与链路不变。
+
 仅依赖 Python 标准库。ComfyUI API 默认 http://127.0.0.1:8200。
 """
 import os, sys, json, time, argparse, urllib.request, urllib.parse, urllib.error
@@ -14,7 +20,7 @@ VAE = "qwen_image_2.1_vae_bf16.safetensors"
 LORAS = [("Qwen-image-2.1\\xiyun Qwen-image-2.1.safetensors", 0.9),
          ("Qwen-image-2.1\\qwen-image-2.1-restore.safetensors", 0.6)]
 STEPS, CFG, SAMPLER, SCHED = 25, 1.0, "euler", "simple"
-W, H = 2304, 1296  # 16:9（细节实测：2304 明显比 1920 锐利）
+W, H = 1920, 1080  # 16:9（定稿：够用且更快；--width/--height 可覆盖为 2304×1296 追求极限细节）
 SEED_BASE = 20261230
 
 IDENTITY = ("席云，一位35岁左右的中国女性，鹅蛋形脸，额头饱满，眉形清晰略带弧度，"
@@ -58,12 +64,20 @@ NEG = ("不同人物，换脸，五官变化，脸型变化，年轻化，网红
        "文字，标签，水印，logo，边框，分隔线，格子线，拼图痕迹，人物重叠，头顶裁切，脚部裁切，模糊，低清晰度")
 
 
-def prompt(outfit_desc):
-    return BASE + BIG + " " + IDENTITY + "，穿着" + outfit_desc + "。" + TAIL
+def layout(generic=False):
+    """版式句。通用角色模式只把性别措辞中性化，其余构图约束逐字不变。"""
+    if not generic:
+        return BIG
+    return BIG.replace("the same woman", "the same person").replace("the SAME woman", "the SAME person")
 
 
-def build(outfit_desc, seed, prefix, width=W, height=H):
-    core = prompt(outfit_desc)
+def prompt(outfit_desc, identity=IDENTITY, generic=False):
+    return BASE + layout(generic) + " " + identity + "，穿着" + outfit_desc + "。" + TAIL
+
+
+def build(outfit_desc, seed, prefix, width=W, height=H,
+          identity=IDENTITY, loras=LORAS, generic=False):
+    core = prompt(outfit_desc, identity, generic)
     wf = {
         "UNETLoader": {"class_type": "UNETLoader",
                        "inputs": {"unet_name": UNET, "weight_dtype": "default"}},
@@ -72,7 +86,7 @@ def build(outfit_desc, seed, prefix, width=W, height=H):
         "VAELoader": {"class_type": "VAELoader", "inputs": {"vae_name": VAE}},
     }
     ref = ["UNETLoader", 0]
-    for i, (name, st) in enumerate(LORAS):
+    for i, (name, st) in enumerate(loras or []):
         nid = "Lora%d" % i
         wf[nid] = {"class_type": "LoraLoaderModelOnly",
                    "inputs": {"model": ref, "lora_name": name, "strength_model": st}}
@@ -137,11 +151,13 @@ def save_output(hist, dest):
     return False
 
 
-def run_one(dest, outfit_desc, seed, width=W, height=H, record=None):
+def run_one(dest, outfit_desc, seed, width=W, height=H, record=None,
+            identity=IDENTITY, loras=LORAS, generic=False, quiet=False):
     if os.path.exists(dest):
         print("SKIP", dest, flush=True)
         return True
-    wf, core = build(outfit_desc, seed, os.path.splitext(os.path.basename(dest))[0], width, height)
+    wf, core = build(outfit_desc, seed, os.path.splitext(os.path.basename(dest))[0],
+                     width, height, identity, loras, generic)
     if not wait_queue():
         print("QUEUE BUSY ABORT", dest, flush=True)
         return False
@@ -163,16 +179,20 @@ def run_one(dest, outfit_desc, seed, width=W, height=H, record=None):
             f.write(json.dumps(dict(file=os.path.basename(dest), status="ok" if ok else "fail",
                                     pid=pid, seed=seed, width=width, height=height,
                                     prompt=core, negative=NEG, steps=STEPS, cfg=CFG,
-                                    loras=[dict(name=n, strength=s) for n, s in LORAS],
+                                    mode="generic-no-lora" if generic else "lora",
+                                    identity=identity,
+                                    loras=[dict(name=n, strength=s) for n, s in (loras or [])],
                                     route="单图角色资产表·一次成像·无拼图"), ensure_ascii=False) + "\n")
     return ok
 
 
-def write_workflow(path, outfit_desc, seed):
-    wf, core = build(outfit_desc, seed, "o01")
-    obj = dict(_说明="16:9 人物资产表：一次生成一张成图，三全身+右侧巨大头部特写；换服装只改「穿着…」一段；不拼图",
-               _提示词基础句=BASE, _特写放大句=BIG, _一致性收尾=TAIL,
-               _提示词模板=core, _负面=NEG,
+def write_workflow(path, outfit_desc, seed, identity=IDENTITY, loras=LORAS, generic=False):
+    wf, core = build(outfit_desc, seed, "o01", W, H, identity, loras, generic)
+    obj = dict(_说明="16:9 人物资产表：一次生成一张成图，左侧三全身 + 右侧铺满的大面部特写；换角色改 _身份描述、换服装改「穿着…」一段；一次成像，不拼图",
+               _模式="通用角色（无 LoRA，身份由提示词决定）" if generic else "席云 LoRA 锁定身份",
+               _提示词基础句=BASE, _版式比例句=layout(generic), _身份描述=identity,
+               _一致性收尾=TAIL, _提示词模板=core, _负面=NEG,
+               _LoRA=[dict(name=n, strength=s) for n, s in (loras or [])],
                _底模=UNET, _CLIP=CLIP, _VAE=VAE,
                _采样=dict(steps=STEPS, cfg=CFG, sampler=SAMPLER, scheduler=SCHED,
                           width=W, height=H, seed=seed),
@@ -187,6 +207,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--outfit", help="单套服装描述")
     ap.add_argument("--out", help="单张输出 png 路径")
+    ap.add_argument("--identity", default="", help="自定义身份描述；留空用席云默认身份句")
+    ap.add_argument("--no-lora", action="store_true", help="不挂任何 LoRA，身份完全由提示词决定（生成其他角色）")
+    ap.add_argument("--generic", action="store_true", help="版式句改用中性措辞；--identity / --no-lora 时自动开启")
     ap.add_argument("--batch", help="批量 txt：每行 编号|名称|服装描述")
     ap.add_argument("--dir", help="批量输出目录")
     ap.add_argument("--seed", type=int, default=0, help="单张 seed；批量为 20261230+编号")
@@ -197,8 +220,12 @@ def main():
     ap.add_argument("--write-workflow", default="")
     a = ap.parse_args()
     API = a.api.rstrip("/")
+    identity = a.identity or IDENTITY
+    loras = [] if a.no_lora else LORAS
+    generic = a.generic or bool(a.identity) or a.no_lora
+    kw = dict(identity=identity, loras=loras, generic=generic)
     if a.write_workflow:
-        write_workflow(a.write_workflow, a.outfit or "米白色新中式套装", a.seed or SEED_BASE + 1)
+        write_workflow(a.write_workflow, a.outfit or "米白色新中式套装", a.seed or SEED_BASE + 1, **kw)
         return
     if a.batch:
         assert a.dir, "批量需 --dir"
@@ -210,11 +237,11 @@ def main():
                     continue
                 oid, name, desc = [x.strip() for x in line.split("|", 2)]
                 dest = os.path.join(a.dir, "XY_%s_%s.png" % (oid, name))
-                run_one(dest, desc, SEED_BASE + int(oid), a.width, a.height, a.record or None)
+                run_one(dest, desc, SEED_BASE + int(oid), a.width, a.height, a.record or None, **kw)
         return
     assert a.outfit and a.out, "单张需 --outfit 与 --out"
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-    run_one(a.out, a.outfit, a.seed or SEED_BASE + 1, a.width, a.height, a.record or None)
+    run_one(a.out, a.outfit, a.seed or SEED_BASE + 1, a.width, a.height, a.record or None, **kw)
 
 
 if __name__ == "__main__":

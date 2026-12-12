@@ -10,8 +10,17 @@
 | VAE | `qwen_image_2.1_vae_bf16.safetensors` |
 | LoRA 链 | `Qwen-image-2.1\xiyun Qwen-image-2.1.safetensors` @0.9 → `Qwen-image-2.1\qwen-image-2.1-restore.safetensors` @0.6（LoraLoaderModelOnly 串联） |
 | 采样 | 25 steps, cfg 1.0, euler / simple, denoise 1.0 |
-| 画幅 | **2304×1296（16:9，定稿）**；1920×1080 全身细节偏糊，1536×1024 为早期 3:2 版 |
-| 耗时 | 约 85–100 秒 / 张（RTX 5060 Ti 16GB） |
+| 画幅 | **1920×1080（16:9，定稿，够用且更快）**；`--width 2304 --height 1296` 可追极限微细节但耗时约翻倍；1536×1024 为早期 3:2 版 |
+| 耗时 | 约 130–150 秒 / 张（1920×1080）；2304×1296 约 195–275 秒 / 张（RTX 5060 Ti 16GB） |
+
+## 两种模式
+
+| 模式 | 命令 | 工作流差异 |
+|---|---|---|
+| LoRA 模式（默认） | 不加参数 | 两个 `LoraLoaderModelOnly` 串联到 `KSampler.model` |
+| 通用角色模式 | `--no-lora` 或 `--identity "..."` | **无任何 Lora 节点**，`KSampler.model` 直连 `UNETLoader`；版式句 `the same woman`/`the SAME woman` → `the same person`/`the SAME person` |
+
+`--identity` 或 `--no-lora` 出现时自动启用中性措辞，也可用 `--generic` 显式指定。`--width` / `--height` 覆盖画幅，`--write-workflow` 导出对应工作流；模板见 `assets/workflow_template_no_lora.json`。
 
 主角 LoRA 是新版 `xiyun Qwen-image-2.1.safetensors`（rank32，10000 步终版，约 152MB，无触发词），区别于旧版 `qwen-image-2-1 xiyun.safetensors`（rank16）。权重窗口 0.8–1.0，@1.2 易刺绣乱变/角度失败，@0.6 身份变弱；不要叠加多个身份 LoRA。
 
@@ -59,11 +68,12 @@
 | T1/T2 试图改「特写铺满、只留头肩」 | **替换没生效**：字符串带引号匹配不上；相同 prompt + seed 被 ComfyUI 缓存，3 秒返回旧图 |
 | T3 **特写铺满 + 只到肩部以上 + 脸放大为主角（最终定稿）** | 右侧 35% 格内脸部明显放大铺满、格内无留白，只留头颈肩；左三格全身不变，恰好 4 人，不越界不挤占。同步把服装一致约束收窄为「The THREE full-body depictions」，避免把服装带进特写格 |
 | 20 套全部追加高定高跟鞋 | 按各套色系配缎面/丝绒/麂皮/漆皮/小牛皮，约 8cm 细跟，显气质 |
+| N1 **无 LoRA + --identity 42岁中国男性** | 身份完全变成另一个人（短黑发、方脸、小麦色皮肤）、藏青衬衫西裤一致、特写铺满，链路成立；但左侧多出第 4 个全身（共 5 人），无 LoRA 时版式约束偏弱，需换 seed 或加强「NO fourth full-body figure」 |
 
 ## API 工作流节点
 
 `UNETLoader` → `CLIPLoader` / `VAELoader`；两个 `LoraLoaderModelOnly` 串联到 `KSampler.model`；
-`CLIPTextEncode` 出 positive/negative；`EmptyLatentImage`(2304×1296) → `KSampler` → `VAEDecode` → `SaveImage`（`filename_prefix=asset_sheet/...`）。
+`CLIPTextEncode` 出 positive/negative；`EmptyLatentImage`(1920×1080，默认) → `KSampler` → `VAEDecode` → `SaveImage`（`filename_prefix=asset_sheet/...`）。
 完整 json 见 `assets/workflow_template.json`。
 
 提交流程：`/queue` 查空闲 → `POST /prompt`（带 `client_id`）→ 轮询 `/history/{prompt_id}` → `/view?filename=&subfolder=&type=` 取图存盘。同一 GPU 上任务必须串行；脚本对已存在文件 SKIP，断电/中断可直接续跑。
@@ -72,7 +82,8 @@
 
 - **改提示词后必须断言替换生效**：`assert "关键新句" in core`。ComfyUI 对相同 prompt + seed 会走缓存，替换没生效时会在几秒内返回上一张旧图，看起来像「改了没效果」。T1/T2 就是这样白试两轮。
 
-- **全身不够清晰的根因**：一张图里 4 个实例分摊细节预算，三个全身人物各自只有约 1/5 画幅宽，1920×1080 下承载不了刺绣/盘扣/发丝等微纹理；`int8` 量化底模与 cfg 1.0 蒸馏进一步压低上限。实测把画幅提到 2304×1296 + 减少留白 + 细节强化句后明显改善，其中**分辨率是主因**。
+- **无 LoRA 模式的版式稳定性**：不挂身份 LoRA 时模型对「恰好 4 人」的执行稍弱（N1 多出第 4 个全身），但身份与服装一致性不受影响；换 seed 是最省事的修法。
+- **全身不够清晰的根因**：一张图里 4 个实例分摊细节预算，三个全身人物各自只有约 1/5 画幅宽，1920×1080 下承载不了刺绣/盘扣/发丝等微纹理；`int8` 量化底模与 cfg 1.0 蒸馏进一步压低上限。实测把画幅提到 2304×1296 + 减少留白 + 细节强化句后明显改善，其中**分辨率是主因**；用户最终权衡速度后定回 1920×1080，用 `--width/--height` 保留升级通道。
 - **cfg 1.0 时负面提示词实际不生效**（无分类器引导），布局靠正向描述硬控，不要把「不多余人、不挤占」只写进负面词，必须写进正向版式句。cfg 3.0 实测对版式帮助有限（Q4 对照）。
 
 - **不要加载 `mva_qwen21_multiple_angles_v2_1500`**：元数据说明它是「输入一张图 → 输出指定单一角度」的角度变换 LoRA（预览图为 IN/OUT 对比，触发词 `<mva>` + 12 个方位词选其一），会把单图多视图拉回单一正面。`QI2.1_AnyAngle`、`qma_qwen21_camera_angles` 同属编辑类，需源图，纯文生图无效。
