@@ -23,8 +23,31 @@ IDENTITY = ("席云，一位35岁左右的中国女性，鹅蛋形脸，额头�
             "黑色中长发，身材匀称自然，身高165cm，体重约100斤")
 
 BASE = "一张纯白底人物多角度图，要求有人物头部的正面特写、全身正面、全身侧面和全身背面。"
-BIG = ("人物头部的正面特写要非常大，占据画面右侧约一半，只拍头部与肩部，"
-       "脸部在特写中占比很大、五官清晰，是整张图里最大的一幅，特写明显大于三个全身人物。")
+BIG = (
+    "16:9 landscape, ONE single image. "
+    "Split the image into FOUR columns: THREE equal-width full-body columns on the LEFT "
+    "occupying about 65 percent of the total width (about 21.7 percent each), "
+    "and ONE wider portrait column on the RIGHT occupying about 35 percent of the total width. "
+    "Left column 1: full-body FRONT view facing the camera. "
+    "Left column 2: strict 90-degree RIGHT SIDE full-body view, only the side profile visible. "
+    "Left column 3: full BACK full-body view, facing completely away from the camera. "
+    "The three full-body figures have the same height, centered in their columns with generous white space, "
+    "head to toe fully visible, feet not cropped, standing naturally. "
+    "Right column: a head-and-shoulders to upper-chest PORTRAIT of the same woman, "
+    "shoulders spanning most of the column width, cropped near the bottom of the frame, "
+    "showing the collar, placket buttons and upper-garment embroidery; "
+    "the face is moderately sized, about half of the column width, NOT enlarged to fill the column, "
+    "facial features clear and natural. "
+    "Exactly FOUR figures in total, one per column, NO fifth figure, NO extra persons, NO duplicate figures. "
+    "No column may overlap, cover or squeeze another. "
+    "Pure white seamless background, NO borders, NO dividing lines, NO grid, NO frames, NO text, NO labels. "
+    "All four depictions show the SAME woman with the SAME face, SAME hairstyle, SAME skin tone, "
+    "SAME age, SAME body proportions, and EXACTLY the same outfit with identical fabric, "
+    "embroidery, beadwork and colors. "
+    "Commercial fashion lookbook photography, photorealistic, soft even studio lighting, "
+    "sharp fabric texture, 8k."
+)
+
 TAIL = ("同一位人物，同一套服装，四个形象的脸、发型、身材、服装颜色与刺绣细节完全一致，"
         "纯白无缝背景，柔和均匀影棚光，真实商业服装摄影质感，高清细节，从头到脚完整不裁切，一次成像，不拼接不贴图")
 NEG = ("不同人物，换脸，五官变化，脸型变化，年轻化，网红脸，过度美颜，过度磨皮，塑料皮肤，"

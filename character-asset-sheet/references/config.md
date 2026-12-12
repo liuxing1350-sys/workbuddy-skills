@@ -22,9 +22,9 @@
 一张纯白底人物多角度图，要求有人物头部的正面特写、全身正面、全身侧面和全身背面。
 ```
 
-特写放大句（必加）：
+版式比例句（必加，英文；按参考图拆解出的 65% / 35% 比例）：
 ```
-人物头部的正面特写要非常大，占据画面右侧约一半，只拍头部与肩部，脸部在特写中占比很大、五官清晰，是整张图里最大的一幅，特写明显大于三个全身人物。
+16:9 landscape, ONE single image. Split the image into FOUR columns: THREE equal-width full-body columns on the LEFT occupying about 65 percent of the total width (about 21.7 percent each), and ONE wider portrait column on the RIGHT occupying about 35 percent of the total width. Left column 1: full-body FRONT view facing the camera. Left column 2: strict 90-degree RIGHT SIDE full-body view, only the side profile visible. Left column 3: full BACK full-body view, facing completely away from the camera. The three full-body figures have the same height, centered in their columns with generous white space, head to toe fully visible, feet not cropped, standing naturally. Right column: a head-and-shoulders to upper-chest PORTRAIT of the same woman, shoulders spanning most of the column width, cropped near the bottom of the frame, showing the collar, placket buttons and upper-garment embroidery; the face is moderately sized, about half of the column width, NOT enlarged to fill the column, facial features clear and natural. Exactly FOUR figures in total, one per column, NO fifth figure, NO extra persons, NO duplicate figures. No column may overlap, cover or squeeze another. Pure white seamless background, NO borders, NO dividing lines, NO grid, NO frames, NO text, NO labels. All four depictions show the SAME woman with the SAME face, SAME hairstyle, SAME skin tone, SAME age, SAME body proportions, and EXACTLY the same outfit with identical fabric, embroidery, beadwork and colors. Commercial fashion lookbook photography, photorealistic, soft even studio lighting, sharp fabric texture, 8k.
 ```
 
 身份 + 服装 + 一致性收尾：
@@ -49,6 +49,11 @@
 | 长英文布局描述（S1） | 也能成立，但属于过度工程，已弃用 |
 | 3:2 1536×1024 连出 10 套 | 版式稳定、跨套脸一致、服装区分度好；用户后改 16:9 |
 | 16:9 1920×1080 | 版式与参考图一致，三全身等高、特写含服装细节，无拼接痕迹 |
+| Q1 中文「右侧约 1/3 头肩胸像、脸适中」 | 三全身等高 + 右侧约 40% 胸像，4 个人物，方向正确 |
+| Q2 中文「四等分、只留肩部以上」 | 第一格头仍大、多出第 5 个人物 |
+| Q3 英文四等分 | 正好 4 个人物，但第一格画成半身大胸像、脸偏大 |
+| Q4 英文四等分 + 第一格小头像（cfg 1.0 / 3.0） | 第一格头像太小、只剩面部与肩，用户判定「小了」 |
+| Q5 按参考图拆解比例（定稿） | 左侧三格各 21.7%（合计 65%）三全身等高脚完整，右侧 35% 头肩至胸像、脸约占格宽一半；恰好 4 人，纯白底，版式舒服 |
 
 ## API 工作流节点
 
@@ -59,6 +64,8 @@
 提交流程：`/queue` 查空闲 → `POST /prompt`（带 `client_id`）→ 轮询 `/history/{prompt_id}` → `/view?filename=&subfolder=&type=` 取图存盘。同一 GPU 上任务必须串行；脚本对已存在文件 SKIP，断电/中断可直接续跑。
 
 ## 踩坑
+
+- **cfg 1.0 时负面提示词实际不生效**（无分类器引导），布局靠正向描述硬控，不要把「不多余人、不挤占」只写进负面词，必须写进正向版式句。cfg 3.0 实测对版式帮助有限（Q4 对照）。
 
 - **不要加载 `mva_qwen21_multiple_angles_v2_1500`**：元数据说明它是「输入一张图 → 输出指定单一角度」的角度变换 LoRA（预览图为 IN/OUT 对比，触发词 `<mva>` + 12 个方位词选其一），会把单图多视图拉回单一正面。`QI2.1_AnyAngle`、`qma_qwen21_camera_angles` 同属编辑类，需源图，纯文生图无效。
 - **Moss / Krea2 / Ideogram 能直出多角度图，但不能挂席云 LoRA**：席云 LoRA 是 `qwen_image_2` 架构（`diffusion_model.transformer_blocks` 前缀），换独立底模即失去身份。`lora_unet_` 2511 系权重不兼容。
