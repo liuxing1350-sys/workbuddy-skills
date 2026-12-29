@@ -76,6 +76,7 @@ H3 在人物由远及近时远景小脸必崩。必须写「全程固定机位�
 - 模型共享库：`L:/AI/models`，GPU RTX 5060 Ti 16GB
 - 真人素材：`G:/席云家简奢 新年宣传/图片`（席云形象 (1)-(13).png、店铺形象 (1)(2).png 等）
 - 提交前先查 `http://127.0.0.1:8200/queue`，同一 GPU 任务必须串行；`batch_clean.py` 默认自动等队列空闲
+- **TELA 生成端已实测否决（2026-12-30）**：`D:/tela-windows-x86_64/bin/tela.exe` 原生 C++ 内核跑同款 SingularityV3 + 双参考 + 6 步 Ref2VA 为 53.4 s/输出秒（10 秒约 540s），比本地 ComfyUI SelfLift 6 步（37.4 s/输出秒、378s/条）慢约 30%，且会凭空生成长袖内搭、破坏首帧无袖马甲一致性；店招与零字幕虽正常，也不作默认链路。TELA 优势仅在 SeedVR2 超分，不在 H3 生成端。
 - Bash PATH 损坏时：`export PATH="/usr/bin:/bin:/c/Windows/System32:/c/Windows:$PATH";`
 
 ## 标准批量流程
