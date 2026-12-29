@@ -7,6 +7,7 @@
 | 技能 | 说明 | 状态 |
 |---|---|---|
 | [comfyui-batch-video](comfyui-batch-video/) | 用本地 ComfyUI（MiniMax-H3 + Pika LoRA）批量生产 9:16 竖屏短视频，并加中文字幕 | 已实测，产出 70+ 条成品 |
+| [xiyunjia-newyear-countdown](xiyunjia-newyear-countdown/) | 「席云家·简奢」新年倒计时真人出镜口播批量出片：无字幕净画面（描述式口播防 H3 烧字幕）+ 1080×1920 等比放大 + 四帧质检 + 串行续跑 | 已实测，6 步约 6 分钟/条 |
 
 ## 安装方式
 
