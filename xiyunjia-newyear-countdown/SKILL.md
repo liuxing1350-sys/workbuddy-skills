@@ -2,9 +2,11 @@
 name: xiyunjia-newyear-countdown
 description: |
   为「席云家·简奢」女装品牌批量生产新年倒计时竖屏口播短视频（真人出镜、每天不同服装与口播要点）。
-  默认交付**无字幕净画面**：仅 1080×1920 干净画面 + 音轨，不烧录任何文字/字幕/倒计时大字/结尾卡，
-  由用户后期自行加字幕包装。链路：真人近景首帧 + 店铺参考图 → 本地 ComfyUI(8200) YZ金鱼 v2
-  （MiniMax H3 / SingularityV3）一次出片 → 等比 increase+crop 放大 1080×1920 → 四帧质检。
+  默认交付**无台词字幕 + 店铺实景金字招牌**：1080×1920 干净画面 + 音轨，不烧录任何
+  台词字幕/倒计时大字/结尾卡，但画面上方店铺门头自然保留「席云家·简奢」金色实景招牌，
+  让观众知道店名；由用户后期自行加台词字幕包装。链路：真人近景首帧 + 店铺参考图 →
+  本地 ComfyUI(8200) YZ金鱼 v2（MiniMax H3 / SingularityV3）一次出片 → 等比 increase+crop
+  放大 1080×1920 → 四帧质检。
   串行批处理、自动等队列空闲、可续跑补条。仅当用户明确要求时才走旧版带字幕/卷轴结尾卡流程。
   触发词：新年倒计时视频、倒数视频、距离过年还有X天、席云家简奢、批量净画面、每天一条口播、
   同城引流视频、真人出镜口播、H3倒计时、无字幕口播。
@@ -21,7 +23,7 @@ agent_created: true
 | 环节 | 定稿参数 |
 |---|---|
 | 基础 API 图 | `templates/api_graph.json`（从云端成片 comment 标签提取的 34 节点可执行图） |
-| 提示词模板 | `templates/prompt_nosub.txt`（描述式口播要点，禁引号台词） |
+| 提示词模板 | `templates/prompt_shopname.txt`（描述式口播要点 + 要求店铺固定金色招牌，禁引号台词） |
 | 批量脚本 | `scripts/batch_clean.py`（读排期 JSON，串行出片+放大+抽帧+日志） |
 | UNET | `Minimax-h3_SingularityV3_x_10ErosMaxRaw_ref2va_TurboFusion8s_pruned_int8_convrot.safetensors` |
 | CLIP | `qwen3vl_32b_minimax_h3_int8_convrot.safetensors` |
@@ -29,11 +31,18 @@ agent_created: true
 | 采样 | `BasicScheduler.steps=6` + `SelfLiftH3Sampler.transition_step=3`，10 秒 / 243 帧 / 1.0 MP |
 | 参考图 | 人物正脸近景 `xiyun12_first.png` 类 768×1344 + 店铺形象(1) 768×1344，uuid 文件名上传 |
 | 放大 | `scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920` |
-| 交付 | 1080×1920 / 24fps / 10.125s / AAC，**不叠结尾卡、不烧字幕、不做 AI 超分** |
+| 品牌店名 | 由 H3 依店铺参考图与提示词自然生成顶部实景金字招牌（**用户明确否决后期贴片 logo**，效果生硬）；`--logo` 仅留作极端情况兜底 |
+| 交付 | 1080×1920 / 24fps / 10.125s / AAC，**无台词字幕、无结尾卡、不做 AI 超分，保留店铺实景招牌** |
 
 ## 四条硬约束（违反必出废片）
 
-### ① 口播用「描述式要点」，绝不能写带引号的逐字台词
+### ① 口播用「描述式要点」，但显式要求店铺实景金字招牌
+用户要求：**不要台词字幕，但要让观众看到店铺名称**，且必须是画面里店铺自带的实景招牌，
+不要后期贴片 logo（贴片太生硬）。做法：
+- 逐字台词（引号 / `<d>`）一律禁止 → 杜绝底部台词字幕；
+- 口播写成不带引号的描述式要点 → 不触发字幕；
+- 提示词单独开一段「店铺实景招牌：必须保留」，明确要求上方门头金色发光「席云家·简奢」
+  融入店内灯光，并配 `店铺形象 (1).png` 双参考图 → 实测 5 秒短测招牌清晰自然、零台词字幕。
 **这是无字幕的关键。** 工作流负面条件是 `ConditioningZeroOut`（空），没有字幕开关；
 只要提示词里出现 `「……」`、`"..."` 或 `<d>[Chinese] ...</d>`，H3 就会把口播文字烧到画面上。
 写「禁止字幕」本身不够——必须把台词改写成不带引号的口播描述：
@@ -88,7 +97,7 @@ python -u <skill>/scripts/batch_clean.py --schedule <排期.json> --dry-run
 ```bash
 python -u <skill>/scripts/batch_clean.py --schedule <排期.json> --out <输出目录> --test --only 1
 ```
-看 `<输出目录>/qc/<name>_test_qc.png`：确认**零字幕/零文字**、人物与服装稳定，再跑全量。
+看 `<输出目录>/qc/<name>_test_qc.png`：确认**除顶部品牌店名外零字幕/零文字**、人物与服装稳定，再跑全量。
 
 ### Step 4：全量批量（串行，约 6 分钟/条）
 ```bash
@@ -100,7 +109,7 @@ python -u <skill>/scripts/batch_clean.py --schedule <排期.json> --out <输出�
 - 输出结构：`<name>_1080x1920.mp4`（成片）、`raw/<name>_raw.mp4`（原生）、`qc/<name>_qc.png`（四帧拼图）
 
 ### Step 5：质检与交付
-- 看 `qc/<name>_qc.png`（0.5 / 3.5 / 6.5 / 9.0s）：**全片无任何字幕/文字/数字**、无崩脸无双重脸、中近景稳定、服装与店铺一致
+- 看 `qc/<name>_qc.png`（0.5 / 3.5 / 6.5 / 9.0s）：**除顶部「席云家·简奢」店名外，全片无任何台词字幕/文字/数字**、店名全程稳定清晰、无崩脸无双重脸、中近景稳定、服装与店铺一致
 - `ffprobe` 核对 1080×1920 / 243 帧 / 10.125s / AAC
 - 可选 `AudioTranscribe` 核对口播天数与地址要点
 - 用 `present_files` 交付成片与质检图，并明确文件名
@@ -114,7 +123,7 @@ python -u <skill>/scripts/batch_clean.py --schedule <排期.json> --out <输出�
 ## 常见坑
 
 - **H3 烧出台词字幕** → 必是提示词里留了引号台词或 `<d>` 标签；用描述式要点重写
-- **顶部出现「席云家·简奢」金字** → 来自店铺参考图 `店铺形象 (1).png` 里的实景招牌，不是烧录字幕；若需彻底无字场景，换无招牌店铺图或去掉 `49` 店铺参考输入
+- **顶部店名消失** → 提示词缺「店铺实景招牌：必须保留」段或禁字写得太绝对（把店招一起禁掉了）；按 `templates/prompt_shopname.txt` 写「唯一允许出现的文字是店铺门头固定的品牌招牌」，并保留店铺参考图 `店铺形象 (1).png`
 - **LoadImage 缓存导致换首帧不生效** → 脚本用 `/upload/image` + uuid 图名绕开
 - **本地节点校验报错** → 云端子图含 3 个 `LoadAudio(audio="None")` 和空 `VHS_LoadVideo`；脚本已删除 `14/15/48/27` 及 `265` 的 `ref_videos/ref_audios` 输入
 - **权重维度错** → 不要用 local-nvfp4 / nvfp4 编码器，只用上表 SingularityV3 + int8_convrot 组合
